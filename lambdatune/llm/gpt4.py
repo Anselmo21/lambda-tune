@@ -112,16 +112,26 @@ def get_config_recommendations_with_compression(dst_system,
     print(prompt)
 
     resp = None
+    cost = None
 
     if retrieve_response:
         resp = get_response(prompt, temperature=temperature)
+
+        try:
+            cost = litellm.completion_cost(completion_response=resp)
+            logging.info(f"LLM call: {resp.usage.prompt_tokens} prompt tokens, "
+                         f"{resp.usage.completion_tokens} completion tokens, ${cost:.4f}")
+        except Exception as e:
+            logging.warning(f"Could not price the LLM call: {e}")
+
         resp = _parse_llm_json(resp)
 
     # num_tokens = len(encoding.encode(prompt))
 
     return {
         "prompt": prompt,
-        "response": resp
+        "response": resp,
+        "cost_usd": cost
     }
 
 def get_config_recommendations_with_full_queries(dst_system, queries, temperature, retrieve_response: bool = False,

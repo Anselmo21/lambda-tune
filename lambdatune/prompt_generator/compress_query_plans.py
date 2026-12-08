@@ -269,6 +269,8 @@ def get_configurations_with_compression(target_db: str, benchmark: str, memory_g
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
 
+    total_cost = 0.0
+
     for i in range(0, num_configs):
         doc = get_config_recommendations_with_compression(dst_system=target_db,
                                                           relations=None,
@@ -282,4 +284,8 @@ def get_configurations_with_compression(target_db: str, benchmark: str, memory_g
         path = os.path.join(output_dir, f"config_{benchmark}_tokens_{token_budget}_{temperature}_{int(time.time())}.json")
         json.dump(doc, open(path, "w+"), indent=2)
 
+        total_cost += doc["cost_usd"] or 0.0
+
         print("Done: " + output_dir)
+
+    print(f"LLM cost: ${total_cost:.4f}")
