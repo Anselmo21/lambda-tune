@@ -6,7 +6,7 @@ import time
 from collections import defaultdict
 
 from lambdatune.benchmarks import *
-from lambdatune.drivers import Driver
+from lambdatune.drivers import Driver, Db2Driver
 from lambdatune.plan_utils.postgres_plan_utils import PostgresPlan
 from lambdatune.plan_utils import JoinCollectorVisitor
 from lambdatune.utils import get_dbms_driver
@@ -87,6 +87,10 @@ def get_queries(benchmark: str):
 
 
 def extract_conditions(driver, queries):
+    # Db2 keeps its plans in explain tables so its driver reads the joins from there
+    if isinstance(driver, Db2Driver):
+        return driver.get_join_conditions(queries)
+
     schema = driver.get_db_schema()
     plans = list()
     c = 0

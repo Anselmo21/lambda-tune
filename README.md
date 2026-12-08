@@ -10,7 +10,7 @@ Ensure you have Python installed on your system. The script is written in Python
 execute.
 
 ### Database System
-Provide the credentials of the target database system (Postgres or MySQL) in `lambdatune/resources/config.ini`:
+Provide the credentials of the target database system (Postgres, MySQL or Db2) in `lambdatune/resources/config.ini`:
 
 ```ini
 [LAMBDA_TUNE]
@@ -20,9 +20,29 @@ anthropic_key =          ; optional — for Anthropic models
 
 [POSTGRES]
 user = <your-pg-user>
+
+[DB2]
+user = <your-db2-user>
+password = <your-db2-password>
+schema = <schema-of-the-benchmark-tables>
 ```
 
 > **Note:** `config.ini` is gitignored and will never be committed.
+
+### Db2
+The Db2 driver connects to the database alias named after the benchmark (`job`, `tpch` or `tpcds`) and makes `schema`
+the current schema. Empty `user` and `password` connect as the operating system user. Configuration generation reads
+the join conditions from the explain tables, which must exist under the session user or `SYSTOOLS`:
+
+```bash
+db2 "CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', CAST(NULL AS VARCHAR(128)), CAST(NULL AS VARCHAR(128)))"
+```
+
+Configuration selection runs `UPDATE DB CFG` and `UPDATE DBM CFG` commands through `SYSPROC.ADMIN_CMD` and restores the
+DB CFG, DBM CFG and buffer pool values each configuration changed. It also restarts the instance with `db2stop force`,
+which ends every connection to it, and drops every index in the schema that no primary key or unique constraint needs.
+
+The TPC-H query files use `interval` literals, which Db2 rejects. The JOB queries run unchanged.
 
 ### Install Dependencies
 #### MacOS
@@ -43,13 +63,13 @@ PYTHONPATH=$PWD python lambdatune/run_lambdatune.py --configs $CONFIGS_DIR --out
 ```
 
 Where `$CONFIGS_DIR` is the folder with LLM-generated configurations, `$OUTPUT_FOLDER` is where benchmark results are
-saved, and `$DBMS` is the database system to tune (`POSTGRES` or `MYSQL`).
+saved, and `$DBMS` is the database system to tune (`POSTGRES`, `MYSQL` or `DB2`).
 
 ### Arguments
 
 ```
 --benchmark BENCHMARK     Benchmark to run: tpch (default), tpcds, job
---system SYSTEM           Database system: POSTGRES (default), MYSQL
+--system SYSTEM           Database system: POSTGRES (default), MYSQL, DB2
 --configs CONFIGS         Path to configs dir, or new dir name when using --config_gen
 --out OUT                 Results output directory
 --config_gen              Generate new configurations via LLM

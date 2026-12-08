@@ -2,7 +2,7 @@ import configparser
 import logging
 import os
 
-from lambdatune.drivers import PostgresDriver, MySQLDriver
+from lambdatune.drivers import PostgresDriver, MySQLDriver, Db2Driver
 
 _CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources", "config.ini")
 
@@ -80,6 +80,12 @@ def get_dbms_driver(system, db=None, user=None, password=None):
             "user": user,
             "password": password,
             "db": db})
+    elif system.lower() == "db2":
+        driver = Db2Driver({
+            "user": user,
+            "password": password,
+            "db": db,
+            "schema": config_parser[system].get("schema") if system in config_parser else None})
     else:
         raise Exception(f"Unsupported DBMS: {system}")
 
