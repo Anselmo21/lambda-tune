@@ -7,11 +7,12 @@ import subprocess
 import time
 import json
 
-import MySQLdb
-
 
 class MySQLDriver:
     def __init__(self, conf):
+        # Importing here lets lambda-tune run on other systems without mysqlclient installed
+        import MySQLdb
+
         for i in range(0, 20):
             try:
                 self.conf = conf
