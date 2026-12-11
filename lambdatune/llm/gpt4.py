@@ -137,6 +137,11 @@ def get_config_recommendations_with_compression(dst_system,
     if retrieve_response:
         resp = get_response(prompt, temperature=temperature)
 
+        # LiteLLM 1.80 prices only the reasoning tokens when text_tokens is missing
+        details = resp.usage.completion_tokens_details
+        if details is not None and details.reasoning_tokens and details.text_tokens is None:
+            details.text_tokens = resp.usage.completion_tokens - details.reasoning_tokens
+
         try:
             cost = litellm.completion_cost(completion_response=resp)
             logging.info(f"LLM call: {resp.usage.prompt_tokens} prompt tokens, "
