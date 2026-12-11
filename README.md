@@ -103,6 +103,8 @@ You can also pass a fully qualified LiteLLM model string directly via `--model` 
 --model anthropic/claude-sonnet-4-6
 ```
 
+OpenAI reasoning models such as `openai/gpt-6.3-astra` get a completion limit of 25000 tokens and no temperature.
+
 ### Examples
 
 1. Run TPC-H over Postgres using an existing configuration directory:

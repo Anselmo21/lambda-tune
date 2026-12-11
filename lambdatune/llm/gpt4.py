@@ -43,14 +43,21 @@ def _parse_llm_json(response) -> dict:
 
 def get_response(text: str, temperature: float):
     configure_llm()
+    model = get_llm()
+
+    # OpenAI reasoning models take no temperature and need the 25000 tokens OpenAI suggests
+    if litellm.get_llm_provider(model)[1] == "openai" and litellm.supports_reasoning(model=model):
+        limits = {"max_completion_tokens": 25000}
+    else:
+        limits = {"temperature": temperature, "max_tokens": 4096}
+
     response = litellm.completion(
-        model=get_llm(),
+        model=model,
         messages=[
             {"role": "system", "content": "You are a helpful Database Administrator."},
             {"role": "user", "content": text}
         ],
-        temperature=temperature,
-        max_tokens=4096
+        **limits
     )
     return response
 
