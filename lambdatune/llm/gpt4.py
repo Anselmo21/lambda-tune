@@ -6,6 +6,12 @@ import litellm
 
 from lambdatune.utils import get_llm, configure_llm
 
+# Db2 takes most settings as CLP commands so the prompt lists the forms its driver runs
+_DB2_NAME = "IBM Db2 12.1 for Linux, UNIX and Windows"
+_DB2_COMMANDS = (" Write each change as one of these Db2 commands: UPDATE DB CFG USING <parameter> <value>, "
+                 "UPDATE DBM CFG USING <parameter> <value>, ALTER BUFFERPOOL <name> SIZE <pages>, "
+                 "SET CURRENT DEGREE = <value> or SET CURRENT QUERY OPTIMIZATION = <value>.")
+
 
 def _parse_llm_json(response) -> dict:
     """
@@ -49,8 +55,8 @@ def get_response(text: str, temperature: float):
     return response
 
 
-def output_format():
-    format = """{\n\tcommands: [list of the SQL commands]\n}"""
+def output_format(commands: str = "SQL commands"):
+    format = f"""{{\n\tcommands: [list of the {commands}]\n}}"""
     return (f"Your response should strictly consist of a python-compatible JSON response of the following schema. "
             f"Do not include any additional text in the prompt, such as descriptions or intros. Return just a"
             f"python-compatible list only."
@@ -74,13 +80,19 @@ def get_config_recommendations_with_compression(dst_system,
     @param system_specs: The system specs
     @return: The prompt and the response
     """
+    db2 = dst_system == "db2"
+    system_name = _DB2_NAME if db2 else dst_system
+
     if not indexes_only:
-        prompt = (f"Recommend some configuration parameters for {dst_system} to optimize the system's performance. "
+        prompt = (f"Recommend some configuration parameters for {system_name} to optimize the system's performance. "
                   f"Such parameters might include system-level configurations, like memory, query optimizer "
                   f"hints (such as join strategies, scan costs, parallelism, etc), "
                   f"or query-level configurations.")
 
         prompt += "Include index recommendations (CREATE INDEX)."
+
+        if db2:
+            prompt += _DB2_COMMANDS
     else:
         prompt = "Give me index recommendations for the following input workload. The index names should be unique.\n"
 
@@ -105,7 +117,7 @@ def get_config_recommendations_with_compression(dst_system,
     if hints:
         prompt += f"Hints: {hints}"
 
-    prompt += "\n" + output_format()
+    prompt += "\n" + (output_format("Db2 commands") if db2 else output_format())
 
     # print(len(encoding.encode(prompt)))
 
