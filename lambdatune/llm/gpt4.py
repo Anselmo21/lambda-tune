@@ -69,7 +69,7 @@ def get_config_recommendations_with_compression(dst_system,
                            retrieve_response: bool = False,
                            join_conditions: dict = dict(),
                            system_specs=None,
-                           indexes: bool = False,
+                           indexes: bool = True,
                            indexes_only: bool = False,
                            hints=None):
     """
@@ -89,7 +89,8 @@ def get_config_recommendations_with_compression(dst_system,
                   f"hints (such as join strategies, scan costs, parallelism, etc), "
                   f"or query-level configurations.")
 
-        prompt += "Include index recommendations (CREATE INDEX)."
+        if indexes:
+            prompt += "Include index recommendations (CREATE INDEX)."
 
         if db2:
             prompt += _DB2_COMMANDS

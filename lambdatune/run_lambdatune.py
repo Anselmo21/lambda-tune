@@ -37,6 +37,8 @@ if __name__ == "__main__":
                         help="Number of configurations to generate via LLM (default: 3).")
     parser.add_argument("--indexes-only", action="store_true", default=False, dest="indexes_only",
                         help="Generate index recommendations only, skipping system knobs.")
+    parser.add_argument("--no-indexes", action="store_true", default=False, dest="no_indexes",
+                        help="Tune system knobs only and never create or drop indexes.")
 
     parser.add_argument("--provider", type=str,
                         choices=["openai", "anthropic", "ollama", "bedrock"],
@@ -79,10 +81,11 @@ if __name__ == "__main__":
 
     scenario = "original_indexes"
 
-    enable_query_scheduler = True
+    # The query scheduler decides when to build indexes so it is off when there are none
+    enable_query_scheduler = not args.no_indexes
     adaptive_timeout = True
-    create_indexes = True
-    drop_indexes = True
+    create_indexes = not args.no_indexes
+    drop_indexes = not args.no_indexes
     create_all_indexes_first = False
     compressor = True
     no_queries_in_prompt = False
@@ -108,7 +111,8 @@ if __name__ == "__main__":
                                             memory_gb=memory,
                                             num_cores=cores,
                                             num_configs=args.num_configs,
-                                            indexes_only=args.indexes_only)
+                                            indexes_only=args.indexes_only,
+                                            indexes=create_indexes)
         print("Config generation complete.")
     else:
         print(f"Skipping config generation (pass --config_gen to enable).")
@@ -121,10 +125,10 @@ if __name__ == "__main__":
         selector = ConfigurationSelector(configs=configurations,
                                          driver=driver,
                                          queries=queries,
-                                         enable_query_scheduler=True,
+                                         enable_query_scheduler=enable_query_scheduler,
                                          create_all_indexes_first=False,
-                                         create_indexes=True,
-                                         drop_indexes=True,
+                                         create_indexes=create_indexes,
+                                         drop_indexes=drop_indexes,
                                          reset_command="ALTER SYSTEM RESET ALL;",
                                          initial_time_out_seconds=timeout,
                                          timeout_interval=10,

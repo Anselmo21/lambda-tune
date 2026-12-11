@@ -42,6 +42,8 @@ Configuration selection runs `UPDATE DB CFG` and `UPDATE DBM CFG` commands throu
 DB CFG, DBM CFG and buffer pool values each configuration changed. It also restarts the instance with `db2stop force`,
 which ends every connection to it, and drops every index in the schema that no primary key or unique constraint needs.
 
+With `--no-indexes` λ-Tune tunes system knobs only and never creates or drops an index.
+
 The TPC-H query files use `interval` literals, which Db2 rejects. The JOB queries run unchanged.
 
 ### Install Dependencies
@@ -75,6 +77,7 @@ saved, and `$DBMS` is the database system to tune (`POSTGRES`, `MYSQL` or `DB2`)
 --config_gen              Generate new configurations via LLM
 --num-configs N           Number of configurations to generate (default: 3)
 --indexes-only            Generate index recommendations only, skip system knobs
+--no-indexes              Tune system knobs only and never create or drop indexes
 --cores CORES             Number of CPU cores (default: auto-detected)
 --memory MEMORY           Amount of memory in GB (default: auto-detected)
 
